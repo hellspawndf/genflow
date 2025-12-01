@@ -1,0 +1,40 @@
+{
+  "$schema": "./schemas/network_intent.schema.json",
+
+  "metadata": {
+    "intentId": "2pack-dns-scratch-001",        // 🟢 Unique identifier (rename per run if needed)
+    "operator": "SOC-Engineer",                 // 🟢 Your name or role
+    "createdAt": "2025-10-19T00:00:00-03:00",   // ⚫ Auto-filled if omitted
+    "notes": "2Pack DNS→DNS from scratch (no fine-tune), using local PCAP dataset"
+  },
+
+  "input": {
+    "type": "local",                            // 🟢 Local dataset
+    "dataset": "DNS-Pretrain-Local",            // 🟢 Label for main pretraining corpus
+    "location": "D:/GenFlowImplementation/v000/000_-_raw_datasets/dns/dns.queries.cloudfare.20251109.170427.pcap",
+
+    // 🟢 Only include DNS traffic
+    "filters": { "protocols": ["DNS"] },
+
+    // 🚫 Disable fine-tuning: no secondary dataset used
+    "fine_tune": false
+  },
+
+  "output": {
+    "type": "pcap",                             // ⚫ Fixed for 2Pack
+    "protocol": "DNS",
+    "output_dir": "outputs/2pack-dns-dns-scratch"               // 🟢 Base output folder (timestamp subfolder auto-added)
+  },
+
+  "use_case": "2pack",                          // 🟢 Selects 2Pack blueprint
+  "protocols": ["ICMP", "UDP", "DNS"],          // ⚫ Read-only capability list
+  "targets": {
+    "goal": "packet_generation",                // ⚫ Fixed per 2Pack use-case
+    "environment": "local-lab"                  // 🟢 Optional environment tag
+  },
+
+  "volume": { "count": 10000 },                  // 🟢 Number of synthetic packets to generate for this test
+
+  // ⚫ Auto-injected defaults: max_packet_size=1500
+  "constraints": {}
+}

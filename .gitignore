@@ -1,0 +1,7 @@
+# Ignorar pastas específicas
+000 - Legacy/
+000_-_raw_datasets/
+outputs/
+.venv/
+__pycache__/
+.DS_Store

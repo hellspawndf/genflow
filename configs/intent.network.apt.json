@@ -1,0 +1,16 @@
+{
+  "$schema": "../schemas/network_intent.schema.json",
+  "use_case": "apt",
+  "metadata": { "intentId": "apt-seq-001", "operator": "SOC" },
+  "input": {
+    "type": "s3",
+    "dataset": "CTU-13 + internal APT traces",
+    "location": "s3://datasets/apt/",
+    "filters": { "protocols": ["ICMP", "UDP", "DNS"] }
+  },
+  "output": { "output_dir": "outputs/apt_flows" },
+  "protocols": ["ICMP", "UDP", "DNS"],
+  "targets": { "goal": "apt_flows", "environment": "redteam-lab" },
+  "volume": { "count": 2000 },
+  "constraints": {}
+}

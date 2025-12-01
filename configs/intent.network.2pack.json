@@ -1,0 +1,17 @@
+{
+  "$schema": "../schemas/network_intent.schema.json",
+  "use_case": "2pack",
+  "metadata": { "intentId": "2pack-dns-001", "operator": "SOC" },
+  "input": {
+    "type": "s3",
+    "dataset": "MAWI-2023",
+    "location": "s3://datasets/mawi/",
+    "filters": { "protocols": ["DNS"] },
+    "fine_tune": { "dataset": "Lab-DNS-Subset", "location": "s3://datasets/lab/dns_finetune/" }
+  },
+  "output": { "output_dir": "outputs/2pack" },
+  "protocols": ["ICMP", "UDP", "DNS"],
+  "targets": { "goal": "packet_generation", "environment": "lab-vlan-42" },
+  "volume": { "count": 10000 },
+  "constraints": {}
+}

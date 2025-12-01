@@ -1,0 +1,38 @@
+{
+  "$schema": "../schemas/network_intent.schema.json",
+  "use_case": "titan",
+
+  "metadata": { "intentId": "titan-domains-001", "operator": "SOC" },
+
+  "input": {
+    "type": "s3",
+
+    // 🟢 Benign corpora (CSV)
+    "benign_datasets": [
+      { "name": "AlexaTop1M", "location": "s3://datasets/domains/alexa_top1m.csv" }
+    ],
+
+    // 🟢 DGA corpora (CSV)
+    "dga_datasets": [
+      { "name": "Bambenek-DGA", "location": "s3://datasets/dga/bambenek.csv" }
+    ],
+
+    // 🟢 For TITAN, choose "DOMAIN"
+    "filters": { "protocols": ["DOMAIN"] }
+  },
+
+  "output": {
+    // ⚫ output.type is fixed to "csv" for TITAN — do not edit
+    "output_dir": "outputs/titan"
+  },
+
+  // ⚫ capability + goal:
+  "protocols": ["DNS"],
+  "targets": { "goal": "evasive_domains", "environment": "analysis-lab" },
+
+  // 🟢 How many domains to generate:
+  "volume": { "count": 50000 },
+
+  // ⚫ constraints auto-set
+  "constraints": {}
+}

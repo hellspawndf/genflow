@@ -1,0 +1,48 @@
+{
+  // Schema gives tooltips & read-only warnings:
+  "$schema": "../schemas/network_intent.schema.json",
+
+  // 🟢 Choose the pipeline:
+  "use_case": "2pack",
+
+  "metadata": {
+    // 🟢 Unique run ID:
+    "intentId": "2pack-dns-001",
+    // 🟢 Your name or role:
+    "operator": "SOC"
+    // ⚫ createdAt is optional and auto-filled if omitted
+  },
+
+  "input": {
+    // 🟢 Source type: pcap | s3 | local
+    "type": "s3",
+    // 🟢 Big dataset for pretrain
+    "dataset": "MAWI-2023",
+    // 🟢 Path to dataset
+    "location": "s3://datasets/mawi/",
+    // 🟢 Which protocols to include in THIS run
+    "filters": { "protocols": ["DNS"] },
+
+    // 🟢 2Pack only: small fine-tune dataset
+    "fine_tune": {
+      "dataset": "Lab-DNS-Subset",
+      "location": "s3://datasets/lab/dns_finetune/"
+    }
+  },
+
+  "output": {
+    // ⚫ output.type is fixed to "pcap" for 2Pack — do not edit
+    // 🟢 Where to save outputs:
+    "output_dir": "outputs/2pack"
+  },
+
+  // ⚫ capability + goal (read-only); you may label environment:
+  "protocols": ["ICMP", "UDP", "DNS"],
+  "targets": { "goal": "packet_generation", "environment": "lab-vlan-42" },
+
+  // 🟢 How many packets to generate:
+  "volume": { "count": 10000 },
+
+  // ⚫ constraints are auto-set (e.g., max_packet_size)
+  "constraints": {}
+}

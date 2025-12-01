@@ -1,0 +1,20 @@
+{
+  "$schema": "../schemas/network_intent.schema.json",
+  "use_case": "titan",
+  "metadata": { "intentId": "titan-domains-001", "operator": "SOC" },
+  "input": {
+    "type": "s3",
+    "benign_datasets": [
+      { "name": "AlexaTop1M", "location": "s3://datasets/domains/alexa_top1m.csv" }
+    ],
+    "dga_datasets": [
+      { "name": "Bambenek-DGA", "location": "s3://datasets/dga/bambenek.csv" }
+    ],
+    "filters": { "protocols": ["DOMAIN"] }
+  },
+  "output": { "output_dir": "outputs/titan" },
+  "protocols": ["DNS"],
+  "targets": { "goal": "evasive_domains", "environment": "analysis-lab" },
+  "volume": { "count": 50000 },
+  "constraints": {}
+}

@@ -1,0 +1,29 @@
+{
+  "$schema": "../schemas/network_intent.schema.json",
+  "use_case": "apt",
+
+  "metadata": { "intentId": "apt-seq-001", "operator": "SOC" },
+
+  "input": {
+    "type": "s3",
+    "dataset": "CTU-13 + internal APT traces",
+    "location": "s3://datasets/apt/",
+    // 🟢 Usual set for APT:
+    "filters": { "protocols": ["ICMP", "UDP", "DNS"] }
+  },
+
+  "output": {
+    // ⚫ output.type is fixed to "csv" for APT — do not edit
+    "output_dir": "outputs/apt_flows"
+  },
+
+  // ⚫ capability + goal:
+  "protocols": ["ICMP", "UDP", "DNS"],
+  "targets": { "goal": "apt_flows", "environment": "redteam-lab" },
+
+  // 🟢 How many flows to synthesize:
+  "volume": { "count": 2000 },
+
+  // ⚫ constraints auto-set (e.g., max_flow_length)
+  "constraints": {}
+}

@@ -1,0 +1,14 @@
+numpy
+pandas
+scipy
+scikit-learn
+matplotlib
+pillow
+opencv-python
+torch
+torchvision
+tqdm
+pydantic
+jsonschema
+scapy
+tensorflow==2.15.0

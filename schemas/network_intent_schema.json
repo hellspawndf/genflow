@@ -1,0 +1,332 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "GenFlow Network Intent Schema",
+  "description": "Network Engineer intent describing WHAT GenFlow should generate (datasets, filters, volume, output). Per-use-case constraints are enforced via conditional rules.",
+  "type": "object",
+  "required": ["use_case", "protocols", "targets", "volume"],
+  "additionalProperties": true,
+
+  "properties": {
+    "metadata": {
+      "type": "object",
+      "description": "General metadata for tracking and auditing this intent.",
+      "required": ["intentId", "operator"],
+      "additionalProperties": true,
+      "properties": {
+        "intentId": {
+          "type": "string",
+          "description": "Unique identifier for this generation intent."
+        },
+        "operator": {
+          "type": "string",
+          "description": "Engineer or SOC operator name."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation date/time of this intent (auto-filled if omitted)."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional notes or tags about the run."
+        }
+      }
+    },
+
+    "use_case": {
+      "type": "string",
+      "enum": ["2pack", "titan", "apt"],
+      "description": "Selects which generator blueprint to use."
+    },
+
+    "protocols": {
+      "type": "array",
+      "description": "Capabilities of the selected generator (treated as read-only; validated by use_case conditions).",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "enum": ["ICMP", "UDP", "DNS"] }
+    },
+
+    "targets": {
+      "type": "object",
+      "description": "High-level goal and environment tag. Goal is fixed per use_case.",
+      "required": ["goal"],
+      "additionalProperties": true,
+      "properties": {
+        "goal": {
+          "type": "string",
+          "enum": ["packet_generation", "evasive_domains", "apt_flows"],
+          "description": "Fixed by use_case (enforced below)."
+        },
+        "environment": {
+          "type": "string",
+          "description": "Optional free-text context (e.g., lab name, VLAN, dataset label)."
+        }
+      }
+    },
+
+    "input": {
+      "type": "object",
+      "description": "Input data sources for this generation run.",
+      "additionalProperties": true,
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["pcap", "csv", "s3", "local", "synthetic"],
+          "description": "Input data source / format."
+        },
+        "dataset": {
+          "type": "string",
+          "description": "Main dataset name or label."
+        },
+        "location": {
+          "type": "string",
+          "description": "Path, URL, or S3 location for dataset. For Windows you may use forward slashes like D:/data/file.pcap."
+        },
+        "filters": {
+          "type": "object",
+          "description": "Protocol or subset filters for this run.",
+          "additionalProperties": true,
+          "properties": {
+            "protocols": {
+              "type": "array",
+              "description": "Subset of supported protocols to process (e.g., [\"DNS\"]). TITAN typically uses [\"DOMAIN\"].",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": { "enum": ["ICMP", "UDP", "DNS", "DOMAIN"] }
+            }
+          }
+        },
+
+        "fine_tune": {
+          "description": "Either false (no fine-tune) OR an object describing the fine-tune dataset (2Pack only).",
+          "default": false,
+          "oneOf": [
+            { "type": "boolean", "const": false },
+            {
+              "type": "object",
+              "required": ["type", "dataset", "location"],
+              "additionalProperties": true,
+              "properties": {
+                "type": { "type": "string", "description": "Source type of fine-tune set (e.g., local, s3)." },
+                "dataset": { "type": "string", "description": "Label/name for the fine-tune dataset." },
+                "location": { "type": "string", "description": "Path or URI to the fine-tune dataset (PCAP or folder)." }
+              }
+            }
+          ]
+        },
+
+        "benign_datasets": {
+          "type": "array",
+          "description": "Benign domain sources (TITAN only). Each item must have name + location.",
+          "items": {
+            "type": "object",
+            "required": ["name", "location"],
+            "additionalProperties": true,
+            "properties": {
+              "name": { "type": "string" },
+              "location": { "type": "string" }
+            }
+          }
+        },
+
+        "dga_datasets": {
+          "type": "array",
+          "description": "Malicious DGA sources (TITAN only). Each item must have name + location.",
+          "items": {
+            "type": "object",
+            "required": ["name", "location"],
+            "additionalProperties": true,
+            "properties": {
+              "name": { "type": "string" },
+              "location": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+
+    "output": {
+      "type": "object",
+      "description": "Output file settings. Type is fixed per use_case (enforced below).",
+      "required": ["type", "output_dir"],
+      "additionalProperties": true,
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["pcap", "csv"],
+          "description": "Fixed by use_case (2Pack=pcap, TITAN/APT=csv)."
+        },
+        "protocol": {
+          "type": "string",
+          "description": "Protocol label for the output data (e.g., DNS, DOMAIN, mixed)."
+        },
+        "output_dir": {
+          "type": "string",
+          "description": "Base directory for generated data (a timestamped subfolder will be appended at runtime).",
+          "examples": ["outputs/2pack", "outputs/titan", "outputs/apt"]
+        }
+      }
+    },
+
+    "volume": {
+      "type": "object",
+      "description": "Controls how much data to generate.",
+      "required": ["count"],
+      "additionalProperties": true,
+      "properties": {
+        "count": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Number of packets/domains/flows to generate (depending on use_case)."
+        }
+      }
+    },
+
+    "constraints": {
+      "type": "object",
+      "description": "Read-only defaults auto-filled by GenFlow at runtime.",
+      "additionalProperties": true,
+      "properties": {
+        "protocol_conformance": {
+          "type": "boolean",
+          "description": "Whether protocol conformance checks are enforced (auto-enabled)."
+        },
+        "max_packet_size": {
+          "type": "integer",
+          "description": "Auto default by use_case (2Pack=1500, TITAN=512, APT=2048)."
+        },
+        "max_flow_length": {
+          "type": "integer",
+          "description": "Auto default for APT (e.g., 5000)."
+        }
+      }
+    }
+  },
+
+  "allOf": [
+    {
+      "if": { "properties": { "use_case": { "const": "2pack" } } },
+      "then": {
+        "properties": {
+          "targets": {
+            "properties": { "goal": { "const": "packet_generation" } }
+          },
+          "protocols": {
+            "const": ["ICMP", "UDP", "DNS"]
+          },
+          "output": {
+            "properties": {
+              "type": { "const": "pcap" }
+            }
+          },
+          "input": {
+            "properties": {
+              "filters": {
+                "properties": {
+                  "protocols": {
+                    "items": { "enum": ["ICMP", "UDP", "DNS"] }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+
+    {
+      "if": { "properties": { "use_case": { "const": "titan" } } },
+      "then": {
+        "properties": {
+          "targets": {
+            "properties": { "goal": { "const": "evasive_domains" } }
+          },
+          "protocols": {
+            "const": ["DNS"]
+          },
+          "output": {
+            "properties": {
+              "type": { "const": "csv" }
+            }
+          },
+          "input": {
+            "required": ["benign_datasets", "dga_datasets"],
+            "properties": {
+              "filters": {
+                "properties": {
+                  "protocols": {
+                    "description": "TITAN typically uses DOMAIN to represent domain strings.",
+                    "items": { "enum": ["DOMAIN"] }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+
+    {
+      "if": { "properties": { "use_case": { "const": "apt" } } },
+      "then": {
+        "properties": {
+          "targets": {
+            "properties": { "goal": { "const": "apt_flows" } }
+          },
+          "protocols": {
+            "const": ["ICMP", "UDP", "DNS"]
+          },
+          "output": {
+            "properties": {
+              "type": { "const": "csv" }
+            }
+          }
+        }
+      }
+    }
+  ],
+
+  "examples": [
+    {
+      "use_case": "2pack",
+      "protocols": ["ICMP", "UDP", "DNS"],
+      "targets": { "goal": "packet_generation", "environment": "local-lab" },
+      "input": {
+        "type": "local",
+        "dataset": "DNS-Pretrain-Local",
+        "location": "D:/data/dns.pretrain.pcap",
+        "filters": { "protocols": ["DNS"] },
+        "fine_tune": false
+      },
+      "output": { "type": "pcap", "protocol": "DNS", "output_dir": "outputs/2pack" },
+      "volume": { "count": 5000 }
+    },
+    {
+      "use_case": "titan",
+      "protocols": ["DNS"],
+      "targets": { "goal": "evasive_domains", "environment": "analysis-lab" },
+      "input": {
+        "type": "local",
+        "benign_datasets": [{ "name": "AlexaTop1M", "location": "D:/domains/alexa.csv" }],
+        "dga_datasets": [{ "name": "Bambenek", "location": "D:/domains/bambenek.csv" }],
+        "filters": { "protocols": ["DOMAIN"] }
+      },
+      "output": { "type": "csv", "protocol": "DOMAIN", "output_dir": "outputs/titan" },
+      "volume": { "count": 50000 }
+    },
+    {
+      "use_case": "apt",
+      "protocols": ["ICMP", "UDP", "DNS"],
+      "targets": { "goal": "apt_flows", "environment": "redteam-lab" },
+      "input": {
+        "type": "local",
+        "dataset": "CTU-13 subset",
+        "location": "D:/flows/ctu13.csv",
+        "filters": { "protocols": ["ICMP", "UDP", "DNS"] }
+      },
+      "output": { "type": "csv", "protocol": "mixed", "output_dir": "outputs/apt" },
+      "volume": { "count": 2000 }
+    }
+  ]
+}

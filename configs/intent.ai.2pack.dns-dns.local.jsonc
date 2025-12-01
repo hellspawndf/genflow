@@ -1,0 +1,43 @@
+{
+  "$schema": "./schemas/ai_intent.schema.json",
+
+  "metadata": {
+    "intentId": "ai-2pack-dns-scratch-001",     // 🟢 Unique ID matching the network intent
+    "engineer": "AI-Engineer",                  // 🟢 Your name/role
+    "createdAt": "2025-11-09T00:00:00-03:00",   // ⚫ Auto-filled if omitted
+    "notes": "2Pack DNS→DNS from scratch (TensorFlow backend)"
+  },
+
+  // 🧠 Core setup
+  "backend": "tensorflow",                      // 🟢 Deep learning backend ("tensorflow" or "torch")
+  "train_test_split": 0.8,                      // 🟢 80/20 split for training/validation
+  "epochs": 200,                                // 🟢 Baseline training length
+  "batch_size": 64,                             // 🟢 Matches typical 2Pack setups
+  "learning_rate": 0.0001,                      // 🟢 Stable LR for GANs
+  "seed": 42,                                   // 🟢 Reproducibility
+
+  // 🚫 Fine-tuning disabled (scratch only)
+  "fine_tune": false,
+  "fine_tune_epochs": 20,                       // (ignored when fine_tune=false)
+
+  // 🔧 2Pack-specific (optional overrides)
+  "twopack": {
+    "latent_dim": 32,                           // size of z
+    "batch_size": 64,                           // can override top-level
+    "epochs": 200,                              // can override top-level
+    "learning_rate": 0.0001,                    // can override top-level
+    "sample_count": 500                         // how many packets to generate (defaults to volume.count)
+  },
+
+  // 🧩 Evaluation metrics (Stage 4.2)
+  "validation_metrics": [
+    "KL", "JSD", "EMD", "protocol_compliance", "semantic_similarity"
+  ],
+
+  // 🧾 Optional training behavior
+  "early_stopping": { "enabled": true, "patience": 10, "monitor": "val_loss" },
+  "checkpointing": { "enabled": true, "save_best_only": true, "interval": 5 },
+
+  // 📈 Debug
+  "debug": { "save_intermediate": true, "verbose_logs": true, "plot_training_curves": true }
+}

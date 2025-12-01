@@ -1,0 +1,243 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "GenFlow AI Intent Schema",
+  "description": "AI Engineer intent describing HOW GenFlow trains and generates (backend, splits, seeds, metrics, per-use-case options).",
+  "type": "object",
+  "required": ["backend", "train_test_split", "seed"],
+  "additionalProperties": true,
+
+  "properties": {
+    "metadata": {
+      "type": "object",
+      "description": "General information about this AI configuration.",
+      "additionalProperties": true,
+      "properties": {
+        "intentId": { "type": "string" },
+        "engineer": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "notes": { "type": "string" }
+      }
+    },
+
+    "backend": {
+      "type": "string",
+      "enum": ["tensorflow", "pytorch"],
+      "description": "Deep learning backend to use."
+    },
+
+    "train_test_split": {
+      "type": "number",
+      "minimum": 0.1,
+      "maximum": 0.9,
+      "description": "Ratio of training to testing data."
+    },
+
+    "epochs": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100000,
+      "default": 200,
+      "description": "Number of training epochs (typical: 200 for 2Pack DNS→DNS)."
+    },
+
+    "batch_size": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 8192,
+      "default": 64,
+      "description": "Batch size during training."
+    },
+
+    "learning_rate": {
+      "type": "number",
+      "minimum": 0.0000001,
+      "maximum": 1.0,
+      "default": 0.0001,
+      "description": "Learning rate for the optimizer."
+    },
+
+    "seed": {
+      "type": "integer",
+      "description": "Random seed for reproducibility."
+    },
+
+    "fine_tune": {
+      "type": "boolean",
+      "default": false,
+      "description": "Enable fine-tuning if (and only if) the Network intent also provides a fine_tune dataset. Effective flag = AI.fine_tune AND Network.fine_tune."
+    },
+
+    "validation_metrics": {
+      "type": "array",
+      "description": "Metrics to compute in Stage 4.2 for realism and fidelity.",
+      "items": {
+        "type": "string",
+        "enum": [
+          "KL",
+          "JSD",
+          "EMD",
+          "cosine_similarity",
+          "protocol_compliance",
+          "temporal_coherence"
+        ]
+      },
+      "uniqueItems": true
+    },
+
+    "early_stopping": {
+      "type": "object",
+      "description": "Optional early stopping configuration.",
+      "additionalProperties": true,
+      "properties": {
+        "enabled": { "type": "boolean", "default": false },
+        "patience": { "type": "integer", "minimum": 1, "default": 10 },
+        "monitor": {
+          "type": "string",
+          "enum": ["val_loss", "kl_divergence", "jsd", "emd"],
+          "default": "val_loss"
+        }
+      }
+    },
+
+    "checkpointing": {
+      "type": "object",
+      "description": "Optional model checkpoint configuration.",
+      "additionalProperties": true,
+      "properties": {
+        "enabled": { "type": "boolean", "default": true },
+        "save_best_only": { "type": "boolean", "default": true }
+      }
+    },
+
+    "mixing_ratios": {
+      "type": "object",
+      "description": "Per-use-case mixing options (primarily for TITAN).",
+      "additionalProperties": true,
+      "properties": {
+        "titan": {
+          "type": "object",
+          "description": "Proportions must sum to 1.0 (validator may check or code will normalize).",
+          "properties": {
+            "benign": { "type": "number", "minimum": 0.0, "maximum": 1.0, "default": 0.7 },
+            "dga": { "type": "number", "minimum": 0.0, "maximum": 1.0, "default": 0.3 }
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+
+    "evaluation": {
+      "type": "object",
+      "description": "Optional post-generation evaluation settings (e.g., external classifiers).",
+      "additionalProperties": true,
+      "properties": {
+        "titan": {
+          "type": "object",
+          "description": "Classifiers to evaluate DGA detection performance.",
+          "additionalProperties": true,
+          "properties": {
+            "classifiers": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": ["FANCI", "LSTM.MI", "Bilbo"]
+              },
+              "uniqueItems": true
+            }
+          }
+        }
+      }
+    },
+
+    "use_case_overrides": {
+      "type": "object",
+      "description": "Optional fine control per use case (kept minimal to avoid role overlap).",
+      "additionalProperties": true,
+      "properties": {
+        "2pack": {
+          "type": "object",
+          "additionalProperties": true,
+          "properties": {
+            "latent_dim": { "type": "integer", "minimum": 2, "maximum": 4096 },
+            "generator_hidden": { "type": "integer", "minimum": 1, "maximum": 8192 },
+            "discriminator_hidden": { "type": "integer", "minimum": 1, "maximum": 8192 }
+          }
+        },
+        "titan": {
+          "type": "object",
+          "additionalProperties": true,
+          "properties": {
+            "tokenizer": { "type": "string", "enum": ["char", "bpe", "wordpiece"] },
+            "embedding_dim": { "type": "integer", "minimum": 2, "maximum": 4096 }
+          }
+        },
+        "apt": {
+          "type": "object",
+          "additionalProperties": true,
+          "properties": {
+            "sequence_model": { "type": "string", "enum": ["transformer", "lstm", "gru"] },
+            "max_steps": { "type": "integer", "minimum": 1, "maximum": 100000 }
+          }
+        }
+      }
+    }
+  },
+
+  "allOf": [
+    {
+      "if": { "properties": { "backend": { "const": "tensorflow" } } },
+      "then": {
+        "properties": {
+          "batch_size": { "default": 64 },
+          "learning_rate": { "default": 0.0001 }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "backend": { "const": "pytorch" } } },
+      "then": {
+        "properties": {
+          "batch_size": { "default": 64 },
+          "learning_rate": { "default": 0.0001 }
+        }
+      }
+    }
+  ],
+
+  "examples": [
+    {
+      "metadata": {
+        "intentId": "ai-2pack-dns-scratch-001",
+        "engineer": "AI-Engineer",
+        "createdAt": "2025-11-09T00:00:00-03:00",
+        "notes": "2Pack DNS→DNS from scratch"
+      },
+      "backend": "tensorflow",
+      "train_test_split": 0.8,
+      "epochs": 200,
+      "batch_size": 64,
+      "learning_rate": 0.0001,
+      "seed": 42,
+      "fine_tune": false,
+      "validation_metrics": ["KL", "JSD", "EMD", "protocol_compliance"]
+    },
+    {
+      "metadata": {
+        "intentId": "ai-titan-eval-001",
+        "engineer": "AI-Engineer",
+        "createdAt": "2025-11-09T00:00:00-03:00",
+        "notes": "TITAN with 70/30 mix and external classifiers"
+      },
+      "backend": "pytorch",
+      "train_test_split": 0.8,
+      "epochs": 50,
+      "batch_size": 128,
+      "learning_rate": 0.0002,
+      "seed": 1337,
+      "fine_tune": false,
+      "validation_metrics": ["KL", "JSD", "EMD", "cosine_similarity"],
+      "mixing_ratios": { "titan": { "benign": 0.7, "dga": 0.3 } },
+      "evaluation": { "titan": { "classifiers": ["FANCI", "LSTM.MI", "Bilbo"] } }
+    }
+  ]
+}

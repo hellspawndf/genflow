@@ -1,0 +1,38 @@
+{
+"python.defaultInterpreterPath": ".venv/bin/python",
+"python.testing.pytestEnabled": true,
+"python.testing.pytestArgs": ["tests"],
+"files.exclude": {
+"**/__pycache__": true,
+"**/.pytest_cache": true
+}
+}
+
+
+{
+  // 🧭 GenFlow JSON schema mappings for VS Code
+  // Enables autocomplete, tooltips, and inline validation
+  // for both Network Engineer and AI Engineer intent files.
+
+  "json.schemas": [
+    {
+      // Apply the Network Intent schema to all network config files
+      "fileMatch": [
+        "configs/intent.network.*.json",
+        "configs/intent.network.*.jsonc"
+      ],
+      "url": "./schemas/network_intent.schema.json"
+    },
+    {
+      // Apply the AI Intent schema to the AI Engineer config
+      "fileMatch": ["configs/intent.ai.json", "configs/intent.ai.jsonc"],
+      "url": "./schemas/ai_intent.schema.json"
+    }
+  ],
+
+  // Optional: formatting and editor preferences for readability
+  "editor.formatOnSave": true,
+  "editor.defaultFormatter": "esbenp.prettier-vscode",
+  "files.trimTrailingWhitespace": true,
+  "files.insertFinalNewline": true
+}
